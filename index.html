@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Minor Arcana · Interpreting Combinations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Questrial&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+  :root {
+    /* Calm, candle-lit tarot palette */
+    --bg-deep: #0d0a1c;
+    --bg-soft: #181530;
+    --gold: #c9a961;        /* muted antique gold */
+    --gold-soft: #a08a4d;
+    --violet: #8e7eb0;       /* soft lavender */
+    --violet-deep: #5a4a7c;
+    --rose: #b8847a;         /* dusty rose for warm states */
+    --sage: #7a9580;         /* muted green for correct */
+    --ember: #d4a574;        /* warm ember */
+    --text: #ebe4d5;         /* warm cream */
+    --text-dim: #8c85a0;
+    --card-bg: #1d1838;
+    --card-border: rgba(201, 169, 97, 0.32);
+    --serif: 'Lora', Georgia, serif;
+    --sans: 'Questrial', system-ui, sans-serif;
+    --glow-gold: 0 0 18px rgba(201,169,97,.35), 0 0 38px rgba(201,169,97,.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 25% 15%, rgba(142,126,176,.14) 0%, transparent 55%),
+      radial-gradient(ellipse at 75% 50%, rgba(201,169,97,.08) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 90%, rgba(184,132,122,.10) 0%, transparent 55%),
+      var(--bg-deep);
+    background-attachment: fixed;
+    line-height: 1.55;
+  }
+
+  #starfield, #emberLayer { position: fixed; inset: 0; pointer-events: none; }
+  #starfield { z-index: 0; }
+  #emberLayer { z-index: 1; }
+
+  /* ===== HUD ===== */
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    display: flex; align-items: center; gap: 22px;
+    padding: 16px 28px;
+    background: linear-gradient(180deg, rgba(13,10,28,.9) 0%, rgba(13,10,28,0) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .logo {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: 1.2px;
+    color: var(--gold);
+    text-shadow: var(--glow-gold);
+  }
+  .progress-wrap {
+    flex: 1; height: 6px;
+    background: rgba(255,255,255,.05);
+    border-radius: 999px; overflow: hidden;
+    border: 1px solid rgba(201,169,97,.15);
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--violet-deep), var(--violet), var(--gold));
+    box-shadow: 0 0 12px rgba(142,126,176,.5);
+    transition: width .8s cubic-bezier(.2,.8,.2,1);
+  }
+  .score-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(201,169,97,.06);
+    border: 1px solid rgba(201,169,97,.32);
+    font-family: var(--serif);
+    font-weight: 600;
+    color: var(--gold);
+    box-shadow: var(--glow-gold);
+    min-width: 105px; justify-content: center;
+    font-size: 15px;
+  }
+  .score-pill svg { width: 16px; height: 16px; opacity: .9; }
+  #scoreVal { font-variant-numeric: tabular-nums; }
+
+  /* ===== Sections ===== */
+  section {
+    position: relative; z-index: 10;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 100px 6vw 80px;
+  }
+  .container { width: 100%; max-width: 880px; text-align: center; }
+
+  .section-tag {
+    display: inline-block;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    padding: 6px 18px;
+    border: 1px solid rgba(201,169,97,.4);
+    border-radius: 999px;
+    margin-bottom: 32px;
+    box-shadow: 0 0 16px rgba(201,169,97,.18);
+    background: rgba(201,169,97,.04);
+    text-transform: lowercase;
+  }
+  h1.title, h2.title {
+    font-family: var(--serif);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -.3px;
+    margin-bottom: 24px;
+    color: var(--text);
+    text-shadow: 0 2px 32px rgba(0,0,0,.4);
+  }
+  h1.title {
+    font-size: clamp(38px, 6.5vw, 76px);
+    background: linear-gradient(135deg, #f4ecd9 0%, var(--gold) 60%, var(--violet) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 22px rgba(201,169,97,.25));
+  }
+  h2.title {
+    font-size: clamp(30px, 4.5vw, 50px);
+    color: var(--text);
+  }
+
+  .subtitle {
+    font-size: clamp(15px, 1.5vw, 18px);
+    color: var(--text-dim);
+    max-width: 640px;
+    margin: 0 auto 32px;
+    line-height: 1.7;
+  }
+  .intro-text {
+    font-family: var(--serif);
+    font-size: clamp(17px, 1.8vw, 21px);
+    color: var(--text);
+    max-width: 660px;
+    margin: 0 auto 28px;
+    line-height: 1.7;
+    font-weight: 400;
+  }
+  .intro-text em { color: var(--gold); font-style: italic; }
+  .intro-text strong { color: var(--violet); font-weight: 600; font-style: normal; }
+
+  .scroll-hint {
+    position: absolute; bottom: 40px; left: 50%;
+    transform: translateX(-50%);
+    color: var(--text-dim);
+    font-family: var(--serif); font-style: italic;
+    font-size: 13px; letter-spacing: 1px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    animation: bounce 2.6s infinite ease-in-out;
+  }
+  .scroll-hint .arrow {
+    width: 20px; height: 20px;
+    border-right: 1.5px solid var(--gold);
+    border-bottom: 1.5px solid var(--gold);
+    transform: rotate(45deg);
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, 8px); }
+  }
+
+  /* ===== CTA buttons ===== */
+  .cta-btn {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 15px 40px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-soft));
+    color: #2a1f0a;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 1px;
+    text-decoration: none;
+    cursor: pointer; border: none;
+    box-shadow: 0 6px 24px rgba(201,169,97,.35), 0 0 40px rgba(201,169,97,.18);
+    transition: transform .25s, box-shadow .25s;
+  }
+  .cta-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 36px rgba(201,169,97,.5), 0 0 60px rgba(201,169,97,.25);
+  }
+  .cta-btn.ghost {
+    background: transparent;
+    color: var(--gold);
+    border: 1.5px solid var(--gold);
+    box-shadow: 0 0 18px rgba(201,169,97,.18);
+  }
+  .cta-btn.ghost:hover {
+    background: rgba(201,169,97,.08);
+  }
+
+  /* ===== Hero decoration: rotating triple symbol ===== */
+  .hero-glyph {
+    width: clamp(120px, 18vw, 200px);
+    height: clamp(120px, 18vw, 200px);
+    margin: 16px auto 28px;
+    opacity: .85;
+  }
+  .hero-glyph svg {
+    width: 100%; height: 100%;
+    filter: drop-shadow(0 0 18px rgba(201,169,97,.4));
+    animation: glyph-rotate 80s linear infinite;
+  }
+  @keyframes glyph-rotate { to { transform: rotate(360deg); } }
+
+  /* ===== Video section ===== */
+  .video-frame {
+    position: relative;
+    max-width: 800px;
+    margin: 32px auto 24px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow:
+      0 18px 48px rgba(0,0,0,.55),
+      0 0 0 1px rgba(201,169,97,.25),
+      0 0 30px rgba(142,126,176,.18);
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+  .video-frame iframe {
+    width: 100%; height: 100%;
+    border: 0;
+  }
+  .video-frame::before, .video-frame::after {
+    content: '';
+    position: absolute;
+    width: 22px; height: 22px;
+    border: 1.5px solid var(--gold);
+    pointer-events: none;
+  }
+  .video-frame::before { top: -1px; left: -1px; border-right: none; border-bottom: none; border-top-left-radius: 4px; }
+  .video-frame::after { bottom: -1px; right: -1px; border-left: none; border-top: none; border-bottom-right-radius: 4px; }
+
+  .video-meta {
+    color: var(--text-dim);
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  /* ===== Practice — tarot cards ===== */
+  .cards-row {
+    display: flex; justify-content: center;
+    gap: clamp(14px, 2.5vw, 28px);
+    margin: 36px auto 24px;
+    flex-wrap: wrap;
+  }
+  .tarot-card {
+    width: clamp(150px, 17vw, 200px);
+    aspect-ratio: 2 / 3.05;
+    background: #1a1430;
+    border: 1.5px solid var(--card-border);
+    border-radius: 12px;
+    box-shadow:
+      0 14px 36px rgba(0,0,0,.55),
+      0 0 0 1px rgba(201,169,97,.08),
+      0 0 24px rgba(142,126,176,.12);
+    position: relative;
+    overflow: hidden;
+    color: var(--gold);
+    font-family: var(--serif);
+    transition: transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s;
+  }
+  .tarot-card:hover {
+    transform: translateY(-8px) rotate(-1deg);
+    box-shadow:
+      0 26px 56px rgba(0,0,0,.65),
+      0 0 0 1px rgba(201,169,97,.25),
+      0 0 36px rgba(201,169,97,.22);
+  }
+  .tarot-card:nth-child(2):hover { transform: translateY(-8px); }
+  .tarot-card:nth-child(3):hover { transform: translateY(-8px) rotate(1deg); }
+  .tarot-card img.card-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  /* Fallback when image is missing */
+  .tarot-card .fallback {
+    position: absolute;
+    inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px;
+    background: linear-gradient(160deg, #221a40 0%, #1a1430 60%, #14102a 100%);
+    color: var(--gold);
+  }
+  .tarot-card .fallback .corner {
+    position: absolute;
+    font-size: clamp(13px, 1.4vw, 16px);
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .tarot-card .fallback .corner.tl { top: 10px; left: 12px; }
+  .tarot-card .fallback .corner.br { bottom: 10px; right: 12px; transform: rotate(180deg); }
+  .tarot-card .fallback .glyphs {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    max-width: 80%;
+  }
+  .tarot-card .fallback .glyph-svg {
+    width: clamp(20px, 2.6vw, 28px);
+    height: clamp(20px, 2.6vw, 28px);
+    color: var(--gold);
+    filter: drop-shadow(0 0 6px rgba(201,169,97,.3));
+  }
+  .tarot-card .fallback .name {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(10px, 1vw, 12px);
+    color: var(--text-dim);
+    margin-top: 10px;
+    letter-spacing: 1px;
+  }
+  .tarot-card .fallback .placeholder-note {
+    position: absolute;
+    bottom: 28px;
+    font-size: 10px;
+    color: var(--text-dim);
+    opacity: .55;
+    font-family: var(--sans);
+    text-align: center;
+    padding: 0 14px;
+    line-height: 1.4;
+  }
+  .tarot-card.flip-in {
+    animation: cardflip 1s cubic-bezier(.2,.8,.2,1) backwards;
+  }
+  @keyframes cardflip {
+    0% { transform: rotateY(90deg) translateY(20px); opacity: 0; }
+    100% { transform: rotateY(0) translateY(0); opacity: 1; }
+  }
+
+  /* ===== Question + answers ===== */
+  .question-box {
+    background: linear-gradient(135deg, rgba(142,126,176,.08), rgba(201,169,97,.04));
+    border: 1px solid rgba(142,126,176,.25);
+    border-radius: 18px;
+    padding: 28px 24px;
+    max-width: 720px;
+    margin: 24px auto 0;
+    box-shadow: 0 0 32px rgba(142,126,176,.1);
+  }
+  .question-box h3 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: clamp(20px, 2.4vw, 26px);
+    color: var(--text);
+    margin-bottom: 22px;
+    line-height: 1.4;
+  }
+  .answers {
+    display: grid;
+    gap: 12px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .answer-btn {
+    padding: 18px 22px;
+    background: rgba(255,255,255,.025);
+    border: 1.5px solid rgba(255,255,255,.1);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    cursor: pointer;
+    transition: all .3s;
+    text-align: left;
+    line-height: 1.55;
+  }
+  .answer-btn:hover {
+    border-color: var(--gold);
+    background: rgba(201,169,97,.05);
+    transform: translateX(4px);
+    box-shadow: 0 4px 22px rgba(201,169,97,.12);
+  }
+  .answer-btn.correct {
+    background: rgba(122,149,128,.14);
+    border-color: var(--sage);
+    color: #fff;
+    box-shadow: 0 0 28px rgba(122,149,128,.35);
+  }
+  .answer-btn.wrong {
+    background: rgba(184,132,122,.1);
+    border-color: var(--rose);
+    animation: shake .5s;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .feedback {
+    margin-top: 18px;
+    font-family: var(--serif); font-style: italic;
+    color: var(--gold); font-size: 15px;
+    min-height: 22px;
+  }
+  .feedback.wrong { color: var(--rose); }
+  .feedback.correct { color: var(--sage); }
+  .explanation {
+    margin: 16px auto 0;
+    max-width: 660px;
+    padding: 18px 22px;
+    background: rgba(122,149,128,.08);
+    border-left: 2px solid var(--sage);
+    border-radius: 4px;
+    text-align: left;
+    font-family: var(--serif);
+    font-style: italic;
+    color: var(--text);
+    font-size: 15.5px;
+    line-height: 1.7;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .6s, transform .6s;
+  }
+  .explanation.show { opacity: 1; transform: translateY(0); }
+  .explanation strong { color: var(--gold); font-weight: 600; font-style: normal; font-family: var(--serif); }
+
+  /* ===== Finale ===== */
+  .final-score {
+    font-family: var(--serif);
+    font-size: clamp(72px, 12vw, 140px);
+    font-weight: 500;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--violet) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1;
+    margin: 16px 0;
+    filter: drop-shadow(0 0 24px rgba(201,169,97,.35));
+  }
+  .badges {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    justify-content: center; margin: 24px 0 28px;
+  }
+  .badge {
+    padding: 10px 18px; border-radius: 999px;
+    background: rgba(201,169,97,.06);
+    border: 1px solid rgba(201,169,97,.3);
+    color: var(--gold);
+    font-family: var(--serif); font-style: italic;
+    font-size: 14px;
+    box-shadow: 0 0 12px rgba(201,169,97,.18);
+    opacity: 0; transform: scale(.6);
+    cursor: pointer;
+    transition: background .25s, border-color .25s, box-shadow .25s, transform .15s;
+  }
+  .badge:hover {
+    background: rgba(201,169,97,.14);
+    border-color: var(--gold);
+    box-shadow: 0 0 22px rgba(201,169,97,.4);
+  }
+  .badge:active {
+    transform: scale(.96) !important;
+  }
+  /* Highlight pulse used when scrolling back to a section */
+  .review-pulse {
+    animation: reviewPulse 1.6s ease-out;
+  }
+  @keyframes reviewPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(201,169,97,0); }
+    20%  { box-shadow: 0 0 32px 6px rgba(201,169,97,.5); }
+    100% { box-shadow: 0 0 0 0 rgba(201,169,97,0); }
+  }
+  .restart-btn {
+    margin-top: 20px;
+    padding: 12px 28px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.15);
+    color: var(--text-dim);
+    font-family: var(--serif);
+    font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all .3s;
+  }
+  .restart-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* ===== XP popup ===== */
+  .xp-pop {
+    position: fixed; pointer-events: none; z-index: 60;
+    font-family: var(--serif); font-weight: 600;
+    font-size: 22px;
+    color: var(--gold);
+    text-shadow: var(--glow-gold);
+  }
+
+  /* ===== Fullscreen toggle ===== */
+  .fullscreen-btn {
+    position: fixed;
+    bottom: 22px; right: 22px;
+    z-index: 70;
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(201,169,97,.18), transparent 60%),
+      linear-gradient(135deg, rgba(13,10,28,.95), rgba(24,21,48,.95));
+    border: 1.5px solid rgba(201,169,97,.45);
+    color: var(--gold);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(10px);
+    box-shadow:
+      0 0 18px rgba(201,169,97,.25),
+      inset 0 0 14px rgba(142,126,176,.15);
+    transition: all .3s;
+  }
+  .fullscreen-btn:hover {
+    transform: scale(1.1);
+    box-shadow:
+      0 0 28px rgba(201,169,97,.5),
+      inset 0 0 18px rgba(142,126,176,.25);
+  }
+  .fullscreen-btn svg { width: 22px; height: 22px; filter: drop-shadow(0 0 4px rgba(201,169,97,.5)); }
+  .fullscreen-btn .fs-tooltip {
+    position: absolute;
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%) translateX(8px);
+    background: rgba(13,10,28,.95);
+    border: 1px solid rgba(201,169,97,.4);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-family: var(--serif); font-style: italic;
+    font-size: 12px;
+    color: var(--gold);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s, transform .25s;
+  }
+  .fullscreen-btn:hover .fs-tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+
+  /* ===== SVG symbol defs (suits) ===== */
+  .suit-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  /* Reduce motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    .hero-glyph svg { animation: none; }
+    .scroll-hint { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+  <canvas id="emberLayer"></canvas>
+
+  <!-- SVG suit symbols (defs) -->
+  <svg class="suit-defs" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="suit-cup" viewBox="0 0 32 36">
+      <path d="M5 4 Q5 18 16 22 Q27 18 27 4 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <line x1="16" y1="22" x2="16" y2="30" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M9 30 L23 30" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M5 4 L27 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="suit-sword" viewBox="0 0 32 36">
+      <line x1="16" y1="2" x2="16" y2="26" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="9" y1="26" x2="23" y2="26" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="16" y1="26" x2="16" y2="32" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="16" cy="34" r="1.6" fill="currentColor"/>
+    </symbol>
+    <symbol id="suit-pentacle" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <polygon points="16,5 19.4,13 27.6,13 21.1,18.5 23.5,27 16,21.5 8.5,27 10.9,18.5 4.4,13 12.6,13"
+               fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <header class="hud">
+    <div class="logo">Tarot · Lesson</div>
+    <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="score-pill">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.7 6.5 7 .6-5.3 4.6 1.6 6.8L12 17l-6 3.5 1.6-6.8L2.3 9.1l7-.6L12 2z"/></svg>
+      <span id="scoreVal">0</span>
+    </div>
+  </header>
+
+  <!-- ============ INTRO ============ -->
+  <section id="intro">
+    <div class="container">
+      <div class="section-tag">lesson · introduction</div>
+
+      <div class="hero-glyph">
+        <svg viewBox="-50 -50 100 100">
+          <circle cx="0" cy="0" r="42" fill="none" stroke="rgba(201,169,97,.25)" stroke-width=".6"/>
+          <circle cx="0" cy="0" r="32" fill="none" stroke="rgba(201,169,97,.35)" stroke-width=".5"/>
+          <g transform="translate(0,-22)" color="#c9a961"><use href="#suit-cup" x="-12" y="-14" width="24" height="28"/></g>
+          <g transform="translate(19,11)" color="#c9a961"><use href="#suit-sword" x="-12" y="-14" width="24" height="28"/></g>
+          <g transform="translate(-19,11)" color="#c9a961"><use href="#suit-pentacle" x="-12" y="-12" width="24" height="24"/></g>
+        </svg>
+      </div>
+
+      <h1 class="title" id="heroTitle">Minor Arcana<br>Interpreting Combinations</h1>
+
+      <p class="intro-text">
+        One card is a fragment. Several cards together form a <em>story</em>. In this short lesson you'll learn how to read combinations through their <strong>suits</strong>, <strong>numbers</strong>, and <strong>repetition</strong>, so the cards stop sounding like a list and start telling one connected message.
+      </p>
+
+      <button class="cta-btn" id="introCta">Begin the lesson &nbsp;↓</button>
+    </div>
+    <div class="scroll-hint"><span>scroll</span><div class="arrow"></div></div>
+  </section>
+
+  <!-- ============ VIDEO ============ -->
+  <section id="video">
+    <div class="container">
+      <div class="section-tag">lesson · video</div>
+      <h2 class="title">Watch the lesson</h2>
+      <p class="subtitle">Katerina walks you through how combinations work, the four things to look at first, and two example readings.</p>
+
+      <p class="video-meta">▷ press play below</p>
+      <div class="video-frame">
+        <iframe
+          id="lessonVideo"
+          src="https://drive.google.com/file/d/1vpjRXamQfgEifE03pBRp_TsNnFvlsjG0/preview"
+          allow="autoplay; fullscreen"
+          allowfullscreen></iframe>
+      </div>
+
+      <button class="cta-btn ghost" id="videoDone" style="margin-top: 26px;">I've watched it &nbsp;→ &nbsp;practice</button>
+    </div>
+  </section>
+
+  <!-- ============ PRACTICE ============ -->
+  <section id="practice">
+    <div class="container">
+      <div class="section-tag">lesson · practice</div>
+      <h2 class="title">Read the combination</h2>
+      <p class="subtitle">A real spread Katerina discusses in the video. Read it as a flow, not as three separate meanings.</p>
+
+      <div class="cards-row" id="cardsRow">
+        <!-- 3 cards filled by JS -->
+      </div>
+
+      <div class="question-box">
+        <h3>Which reading captures the <em style="color:var(--gold); font-style: italic;">story</em> of these three cards?</h3>
+        <div class="answers" id="practiceAnswers">
+          <button class="answer-btn" data-correct="false" data-mistake="list">Three of Cups means celebration. Five of Swords means conflict. Six of Pentacles means generosity. So the reading is celebration, then conflict, then generosity.</button>
+          <button class="answer-btn" data-correct="true">A relationship or group dynamic that begins in warmth and connection, moves through a sharp moment of tension or harsh communication, and arrives at an attempt to restore balance and adjustment.</button>
+          <button class="answer-btn" data-correct="false" data-mistake="single">The Five of Swords is the most important card here — there's a serious conflict that overshadows everything else in the spread.</button>
+          <button class="answer-btn" data-correct="false" data-mistake="prediction">Within the next two months, the person will have an argument with a friend over money, lose the friendship, and never reconcile.</button>
+        </div>
+        <div class="feedback" id="practiceFeedback"></div>
+        <div class="explanation" id="practiceExplanation"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINALE ============ -->
+  <section id="finale">
+    <div class="container">
+      <div class="section-tag">lesson complete</div>
+      <h2 class="title">Well done</h2>
+      <div class="final-score"><span id="finalScore">0</span></div>
+      <p class="subtitle">points collected. You've made the shift from <em style="color:var(--gold); font-style:italic;">three meanings</em> to <em style="color:var(--gold); font-style:italic;">one story</em> — and that's what reading combinations is really about.</p>
+      <div class="badges" id="badges">
+        <button type="button" class="badge" data-target="video" title="Re-watch the lesson">⊙ Watched the lesson</button>
+        <button type="button" class="badge" data-target="practice" title="Re-read the practice">✦ Read the flow</button>
+        <button type="button" class="badge" data-target="explanation" title="Read the explanation again">⌘ Story over fragments</button>
+      </div>
+      <button class="restart-btn" id="restartBtn">↻ Start the lesson again</button>
+    </div>
+  </section>
+
+  <!-- ============ Fullscreen toggle ============ -->
+  <button class="fullscreen-btn" id="fullscreenBtn" aria-label="Toggle fullscreen">
+    <span class="fs-tooltip" id="fsTooltip">Enter fullscreen</span>
+    <svg id="fsIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15 3 21 3 21 9"/>
+      <polyline points="9 21 3 21 3 15"/>
+      <line x1="21" y1="3" x2="14" y2="10"/>
+      <line x1="3" y1="21" x2="10" y2="14"/>
+    </svg>
+  </button>
+
+<script>
+/* ============================================================
+   STARFIELD — calm, slow, dim
+   ============================================================ */
+(() => {
+  const cv = document.getElementById('starfield');
+  const ctx = cv.getContext('2d');
+  let W, H, stars = [];
+  function resize() {
+    W = cv.width = window.innerWidth * devicePixelRatio;
+    H = cv.height = window.innerHeight * devicePixelRatio;
+    cv.style.width = window.innerWidth + 'px';
+    cv.style.height = window.innerHeight + 'px';
+    initStars();
+  }
+  function initStars() {
+    stars = [];
+    const count = Math.floor((W * H) / 14000); // sparser than before
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.2 * devicePixelRatio + 0.25,
+        a: Math.random() * 0.5 + 0.15,
+        tw: Math.random() * 0.012 + 0.003,
+        ta: Math.random() * Math.PI * 2,
+        layer: Math.random()
+      });
+    }
+  }
+  let scrollOffset = 0;
+  window.addEventListener('scroll', () => { scrollOffset = window.scrollY; });
+  function frame() {
+    ctx.fillStyle = 'rgba(13,10,28,0.7)';
+    ctx.fillRect(0, 0, W, H);
+    for (const s of stars) {
+      s.ta += s.tw;
+      const tw = (Math.sin(s.ta) + 1) / 2;
+      const py = (s.y - scrollOffset * s.layer * 0.3) % H;
+      const yPos = py < 0 ? py + H : py;
+      ctx.beginPath();
+      ctx.arc(s.x, yPos, s.r * (0.6 + tw * 0.6), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${230 + tw * 25}, ${220 + tw * 20}, ${200 + tw * 30}, ${s.a * (0.4 + tw * 0.5)})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  frame();
+})();
+
+/* ============================================================
+   EMBERS — warm motes drifting upward (ambient + bursts)
+   Exposes window.emberBloom(x, y, count) for celebrations.
+   ============================================================ */
+(() => {
+  const cv = document.getElementById('emberLayer');
+  const ctx = cv.getContext('2d');
+  let W, H, embers = [];
+  function resize() {
+    W = cv.width = window.innerWidth * devicePixelRatio;
+    H = cv.height = window.innerHeight * devicePixelRatio;
+    cv.style.width = window.innerWidth + 'px';
+    cv.style.height = window.innerHeight + 'px';
+  }
+  function spawnAmbient() {
+    if (embers.length < 22 && Math.random() < 0.18) {
+      embers.push({
+        x: Math.random() * W,
+        y: H + 10,
+        vy: -(0.3 + Math.random() * 0.6) * devicePixelRatio,
+        vx: (Math.random() - 0.5) * 0.2 * devicePixelRatio,
+        r: (1 + Math.random() * 1.6) * devicePixelRatio,
+        life: 1,
+        decay: 0.0015 + Math.random() * 0.0025,
+        hue: 28 + Math.random() * 20
+      });
+    }
+  }
+  // Public bloom: spawn embers from a screen point
+  window.emberBloom = function(x, y, count = 20) {
+    const dpr = devicePixelRatio;
+    const px = x * dpr, py = y * dpr;
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.2; // mostly upward fan
+      const speed = (0.6 + Math.random() * 1.4) * dpr;
+      embers.push({
+        x: px + (Math.random() - 0.5) * 30 * dpr,
+        y: py,
+        vy: Math.sin(angle) * speed,
+        vx: Math.cos(angle) * speed * 0.8,
+        r: (1.2 + Math.random() * 2) * dpr,
+        life: 1,
+        decay: 0.004 + Math.random() * 0.005,
+        hue: 30 + Math.random() * 22,
+        burst: true
+      });
+    }
+  };
+  // Continuous gentle rain from above (for finale)
+  window.emberRain = function(durationMs = 3000) {
+    const end = Date.now() + durationMs;
+    (function step() {
+      if (Date.now() > end) return;
+      for (let i = 0; i < 2; i++) {
+        embers.push({
+          x: Math.random() * W,
+          y: -10,
+          vy: (0.5 + Math.random() * 0.6) * devicePixelRatio,
+          vx: (Math.random() - 0.5) * 0.3 * devicePixelRatio,
+          r: (1 + Math.random() * 1.6) * devicePixelRatio,
+          life: 1,
+          decay: 0.0025 + Math.random() * 0.003,
+          hue: 28 + Math.random() * 22
+        });
+      }
+      setTimeout(step, 80);
+    })();
+  };
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    spawnAmbient();
+    for (let i = embers.length - 1; i >= 0; i--) {
+      const e = embers[i];
+      // gravity-like slowdown for burst embers
+      if (e.burst) {
+        e.vy += 0.02 * devicePixelRatio;
+        e.vx *= 0.985;
+      }
+      e.x += e.vx + Math.sin(e.y * 0.005) * 0.1 * devicePixelRatio;
+      e.y += e.vy;
+      e.life -= e.decay;
+      if (e.life <= 0 || e.y < -30 || e.y > H + 30) { embers.splice(i, 1); continue; }
+      const grd = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r * 6);
+      grd.addColorStop(0, `hsla(${e.hue}, 78%, 70%, ${e.life * 0.55})`);
+      grd.addColorStop(0.4, `hsla(${e.hue}, 70%, 55%, ${e.life * 0.18})`);
+      grd.addColorStop(1, `hsla(${e.hue}, 60%, 40%, 0)`);
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r * 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r * 0.9, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${e.hue + 10}, 90%, 80%, ${e.life * 0.85})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  frame();
+})();
+
+/* ============================================================
+   SCORE / PROGRESS
+   ============================================================ */
+const TOTAL_STAGES = 3; // intro, video, practice
+const state = { score: 0, stage: 0, awarded: { intro: false, videoStarted: false, videoDone: false, practiceCorrect: false } };
+function setScore(target) {
+  // Update authoritative state immediately so subsequent reads (e.g., in finale)
+  // never see stale values, even mid-animation.
+  const startVal = state.score;
+  state.score = target;
+  const obj = { v: startVal };
+  gsap.to(obj, {
+    v: target, duration: 0.9, ease: 'power2.out',
+    onUpdate: () => { document.getElementById('scoreVal').textContent = Math.round(obj.v); }
+  });
+}
+function addScore(n, originEl) {
+  setScore(state.score + n);
+  popXp(n, originEl);
+}
+function popXp(n, el) {
+  const pop = document.createElement('div');
+  pop.className = 'xp-pop';
+  pop.textContent = (n >= 0 ? '+' : '') + n;
+  if (n < 0) pop.style.color = 'var(--rose)';
+  document.body.appendChild(pop);
+  let x = window.innerWidth / 2, y = window.innerHeight / 2;
+  if (el && el.getBoundingClientRect) {
+    const r = el.getBoundingClientRect();
+    x = r.left + r.width / 2; y = r.top + r.height / 2;
+  }
+  pop.style.left = x + 'px';
+  pop.style.top = y + 'px';
+  gsap.fromTo(pop,
+    { y: 0, opacity: 0, scale: .6 },
+    { y: -70, opacity: 1, scale: 1.15, duration: 0.5, ease: 'back.out(2)' });
+  gsap.to(pop, { opacity: 0, y: -150, duration: 0.7, delay: 0.5, onComplete: () => pop.remove() });
+}
+function setStage(n) {
+  state.stage = n;
+  const pct = (n / TOTAL_STAGES) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+/* ============================================================
+   GENTLE CELEBRATION — ember-based, no fireworks
+   ============================================================ */
+function gentleBurst(x, y) {
+  if (window.emberBloom) window.emberBloom(x, y, 14);
+}
+function bigGoldBurst(x, y) {
+  if (typeof x !== 'number') x = window.innerWidth / 2;
+  if (typeof y !== 'number') y = window.innerHeight / 2;
+  if (window.emberBloom) window.emberBloom(x, y, 32);
+}
+function finaleCascade() {
+  if (window.emberRain) window.emberRain(3500);
+  // a soft second wave centered, after a beat
+  setTimeout(() => {
+    if (window.emberBloom) window.emberBloom(window.innerWidth / 2, window.innerHeight * 0.6, 28);
+  }, 700);
+}
+
+/* ============================================================
+   GSAP scroll reveals
+   ============================================================ */
+gsap.registerPlugin(ScrollTrigger);
+
+const heroTitle = document.getElementById('heroTitle');
+gsap.from(heroTitle, { opacity: 0, y: 30, duration: 1.2, ease: 'power3.out', delay: 0.3 });
+gsap.from('.hero-glyph', { opacity: 0, scale: 0.7, duration: 1.4, ease: 'power3.out', delay: 0.1 });
+gsap.from('.intro-text, #introCta', { opacity: 0, y: 20, duration: 1, ease: 'power3.out', delay: 0.6, stagger: 0.15 });
+
+document.querySelectorAll('section').forEach(sec => {
+  if (sec.id === 'intro') return;
+  const el = sec.querySelector('.container');
+  gsap.from(el, {
+    scrollTrigger: { trigger: sec, start: 'top 75%', toggleActions: 'play none none reverse' },
+    y: 50, opacity: 0, duration: 1, ease: 'power3.out'
+  });
+});
+
+/* ============================================================
+   STAGE 1: Intro complete (when scrolling past or pressing CTA)
+   ============================================================ */
+document.getElementById('introCta').addEventListener('click', () => {
+  document.getElementById('video').scrollIntoView({ behavior: 'smooth' });
+});
+
+ScrollTrigger.create({
+  trigger: '#video',
+  start: 'top 70%',
+  once: true,
+  onEnter: () => {
+    if (!state.awarded.intro) {
+      state.awarded.intro = true;
+      addScore(5, document.querySelector('.video-meta'));
+      setStage(1);
+    }
+  }
+});
+
+/* ============================================================
+   STAGE 2: Video — points awarded when user clicks "I've watched"
+   (Drive iframe doesn't expose play/end events cross-origin,
+    so we use an explicit confirmation button — honest UX)
+   ============================================================ */
+document.getElementById('videoDone').addEventListener('click', () => {
+  const btn = document.getElementById('videoDone');
+  if (state.awarded.videoDone) return;
+  state.awarded.videoDone = true;
+  addScore(20, btn);
+  setStage(2);
+  gentleBurst(window.innerWidth / 2, window.innerHeight / 2);
+  btn.disabled = true;
+  btn.style.opacity = '.6';
+  btn.textContent = '✓ marked as watched — go practice';
+  setTimeout(() => {
+    document.getElementById('practice').scrollIntoView({ behavior: 'smooth' });
+  }, 700);
+});
+
+/* ============================================================
+   STAGE 3: Practice — render cards + handle answer
+   ============================================================ */
+(function buildCards() {
+  const row = document.getElementById('cardsRow');
+  const cards = [
+    { name: 'Three of Cups', num: 'III', suit: 'cup', count: 3,
+      driveId: '1vrjfWBtkZE4TV52LOcjxzwcjYAhSk1_g' },
+    { name: 'Five of Swords', num: 'V', suit: 'sword', count: 5,
+      driveId: '1I6fua6iBQ_aFOaGGJ0H92DGlaeo1QHNl' },
+    { name: 'Six of Pentacles', num: 'VI', suit: 'pentacle', count: 6,
+      driveId: '1UJTXJOFSAFN5oYEsz4qZe6e_1e2PKLEj' }
+  ];
+  cards.forEach((c, idx) => {
+    const card = document.createElement('div');
+    card.className = 'tarot-card flip-in';
+    card.style.animationDelay = (idx * 0.18) + 's';
+    let glyphs = '';
+    for (let i = 0; i < c.count; i++) {
+      glyphs += `<svg class="glyph-svg" viewBox="0 0 32 36"><use href="#suit-${c.suit}"/></svg>`;
+    }
+    // Two URL formats — if first fails (Drive sometimes blocks thumbnail), try the CDN one.
+    const urls = [
+      `https://lh3.googleusercontent.com/d/${c.driveId}=w1000`,
+      `https://drive.google.com/thumbnail?id=${c.driveId}&sz=w1000`
+    ];
+    card.innerHTML = `
+      <div class="fallback">
+        <div class="corner tl">${c.num}</div>
+        <div class="glyphs">${glyphs}</div>
+        <div class="name">${c.name}</div>
+        <div class="placeholder-note">image not loaded — check Drive sharing</div>
+        <div class="corner br">${c.num}</div>
+      </div>
+      <img class="card-art" alt="${c.name}" data-attempt="0" data-urls='${JSON.stringify(urls)}'>
+    `;
+    const img = card.querySelector('img');
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('load', () => {
+      const fb = img.previousElementSibling;
+      if (fb) fb.style.display = 'none';
+    });
+    img.addEventListener('error', () => {
+      const list = JSON.parse(img.dataset.urls);
+      let i = parseInt(img.dataset.attempt, 10) + 1;
+      if (i < list.length) {
+        img.dataset.attempt = String(i);
+        img.src = list[i];
+      } else {
+        // all failed — keep fallback visible, hide broken img
+        img.style.display = 'none';
+      }
+    });
+    img.src = urls[0]; // start the chain
+    row.appendChild(card);
+  });
+})();
+
+(function setupPractice() {
+  let answered = false;
+  const fb = document.getElementById('practiceFeedback');
+  const exp = document.getElementById('practiceExplanation');
+  const explanations = {
+    list: '<strong>List, not story.</strong> This is reading three cards as three separate meanings — exactly what the lesson warns against. The cards stop talking to each other.',
+    single: '<strong>Single-card focus.</strong> One card pulls all attention, the other two become decoration. The flow — beginning → tension → adjustment — is lost.',
+    prediction: '<strong>Forced prediction.</strong> The chart shows potential and movement, not specific events with calendars and outcomes. Reading like this turns possibility into fate.',
+    correct: '<strong>This is a story.</strong> You read the cards as a flow — connection, tension, adjustment — exactly the way the lesson teaches. The combination became one message.'
+  };
+  document.querySelectorAll('#practiceAnswers .answer-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      const correct = btn.dataset.correct === 'true';
+      const mistake = btn.dataset.mistake;
+      const r = btn.getBoundingClientRect();
+      if (correct) {
+        answered = true;
+        btn.classList.add('correct');
+        addScore(25, btn);
+        setStage(3);
+        // Calm warm bloom from the answer button itself
+        bigGoldBurst(r.left + r.width / 2, r.top + r.height / 2);
+        fb.classList.remove('wrong'); fb.classList.add('correct');
+        fb.textContent = '✓ exactly that';
+        exp.innerHTML = explanations.correct;
+        exp.classList.add('show');
+        state.awarded.practiceCorrect = true;
+        // scroll to finale
+        setTimeout(() => {
+          document.getElementById('finale').scrollIntoView({ behavior: 'smooth' });
+          setTimeout(triggerFinale, 800);
+        }, 2000);
+      } else {
+        btn.classList.add('wrong');
+        addScore(-5, btn);
+        fb.classList.add('wrong'); fb.classList.remove('correct');
+        fb.textContent = '— not quite, look again at the flow of the three cards';
+        exp.innerHTML = explanations[mistake] || '';
+        exp.classList.add('show');
+        setTimeout(() => btn.classList.remove('wrong'), 600);
+      }
+    });
+  });
+})();
+
+/* ============================================================
+   FINALE
+   ============================================================ */
+let finaleFired = false;
+function triggerFinale() {
+  if (finaleFired) return;
+  finaleFired = true;
+  // bonus for completing
+  if (state.awarded.practiceCorrect && state.awarded.videoDone) {
+    state.score += 10;
+    document.getElementById('scoreVal').textContent = state.score;
+  }
+  const finalEl = document.getElementById('finalScore');
+  const obj = { v: 0 };
+  gsap.to(obj, {
+    v: state.score, duration: 2.2, ease: 'power2.out',
+    onUpdate: () => { finalEl.textContent = Math.round(obj.v); }
+  });
+  gsap.to('.badge', {
+    opacity: 1, scale: 1, duration: 0.7,
+    ease: 'back.out(2)', stagger: 0.22, delay: 0.5
+  });
+  finaleCascade();
+}
+ScrollTrigger.create({
+  trigger: '#finale', start: 'top 60%', once: true, onEnter: triggerFinale
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => location.reload());
+
+/* ============================================================
+   BADGES — clickable, scroll back to relevant step for review
+   ============================================================ */
+document.querySelectorAll('#badges .badge').forEach(b => {
+  b.addEventListener('click', () => {
+    const target = b.dataset.target;
+    if (target === 'video') {
+      const sec = document.getElementById('video');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      pulseElement(document.querySelector('#video .video-frame'));
+    } else if (target === 'practice') {
+      const sec = document.getElementById('practice');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      pulseElement(document.getElementById('cardsRow'));
+    } else if (target === 'explanation') {
+      const sec = document.getElementById('practice');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const exp = document.getElementById('practiceExplanation');
+      if (exp) {
+        exp.classList.add('show');
+        setTimeout(() => pulseElement(exp), 600);
+      }
+    }
+  });
+});
+function pulseElement(el) {
+  if (!el) return;
+  el.classList.remove('review-pulse');
+  // force reflow so animation restarts
+  void el.offsetWidth;
+  el.classList.add('review-pulse');
+  setTimeout(() => el.classList.remove('review-pulse'), 1700);
+}
+
+/* ============================================================
+   FULLSCREEN
+   ============================================================ */
+(function setupFullscreen() {
+  const btn = document.getElementById('fullscreenBtn');
+  const tooltip = document.getElementById('fsTooltip');
+  const icon = document.getElementById('fsIcon');
+  const expandSVG = `
+    <polyline points="15 3 21 3 21 9"/>
+    <polyline points="9 21 3 21 3 15"/>
+    <line x1="21" y1="3" x2="14" y2="10"/>
+    <line x1="3" y1="21" x2="10" y2="14"/>`;
+  const compressSVG = `
+    <polyline points="4 14 10 14 10 20"/>
+    <polyline points="20 10 14 10 14 4"/>
+    <line x1="14" y1="10" x2="21" y2="3"/>
+    <line x1="3" y1="21" x2="10" y2="14"/>`;
+  btn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      const req = document.documentElement.requestFullscreen
+        || document.documentElement.webkitRequestFullscreen;
+      if (req) req.call(document.documentElement);
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document);
+    }
+  });
+  function syncIcon() {
+    const isFs = !!document.fullscreenElement;
+    icon.innerHTML = isFs ? compressSVG : expandSVG;
+    tooltip.textContent = isFs ? 'Exit fullscreen' : 'Enter fullscreen';
+  }
+  document.addEventListener('fullscreenchange', syncIcon);
+  document.addEventListener('webkitfullscreenchange', syncIcon);
+  syncIcon();
+})();
+</script>
+</body>
+</html>
